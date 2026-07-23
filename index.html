@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📜 法典管理工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js">
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <style>
+        :root {
+            --bg: #f7f4ed;
+            --surface: #fffefb;
+            --surface-alt: #faf7f0;
+            --text: #1e1b15;
+            --text-secondary: #5c5343;
+            --text-muted: #9b8d7a;
+            --border: #e0d7c6;
+            --border-light: #ede4d2;
+            --primary: #5b3e1e;
+            --primary-hover: #3e2a14;
+            --primary-light: #f2e8d6;
+            --accent: #c8a45c;
+            --accent-light: #fdf5e6;
+            --danger: #c0392b;
+            --danger-hover: #a93226;
+            --danger-light: #fdecea;
+            --shadow-sm: 0 1px 3px rgba(30, 27, 21, 0.05);
+            --shadow: 0 4px 16px rgba(30, 27, 21, 0.07);
+            --shadow-lg: 0 12px 32px rgba(30, 27, 21, 0.1);
+            --shadow-xl: 0 20px 48px rgba(30, 27, 21, 0.14);
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-serif: 'Georgia', 'Times New Roman', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'Songti SC',
+                serif;
+            --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Consolas', 'Monaco', 'Courier New', monospace;
+            --navbar-height: 60px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+        }
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 254, 251, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            height: var(--navbar-height);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-serif);
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            white-space: nowrap;
+            user-select: none;
+        }
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, #5b3e1e 0%, #8b6914 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: #fff;
+            flex-shrink: 0;
+        }
+        .navbar-spacer {
+            flex: 1;
+            min-width: 0;
+        }
+        .search-wrapper {
+            position: relative;
+            flex: 0 1 380px;
+            min-width: 160px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 9px 14px 9px 38px;
+            border: 2px solid var(--border);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-family: var(--font-sans);
+            background: var(--surface-alt);
+            color: var(--text);
+            transition: var(--transition);
+            outline: none;
+        }
+        .search-input:focus {
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(200, 164, 92, 0.08);
+        }
+        .search-icon {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .search-clear {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: 50%;
+            display: none;
+        }
+        .search-clear.visible {
+            display: block;
+        }
+        .search-clear:hover {
+            color: var(--danger);
+            background: var(--danger-light);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: var(--font-sans);
+            cursor: pointer;
+            border: none;
+            transition: var(--transition);
+            white-space: nowrap;
+            letter-spacing: 0.01em;
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(91, 62, 30, 0.2);
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            box-shadow: 0 4px 14px rgba(91, 62, 30, 0.3);
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: var(--surface);
+            color: var(--primary);
+            border: 2px solid var(--border);
+        }
+        .btn-outline:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: var(--danger-hover);
+        }
+        .btn-sm {
+            padding: 5px 12px;
+            font-size: 0.78rem;
+            gap: 4px;
+        }
+        .btn-icon {
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            background: transparent;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+            position: relative;
+        }
+        .btn-icon:hover {
+            background: var(--surface-alt);
+            border-color: var(--border);
+            color: var(--text);
+        }
+        .notification-bell {
+            position: relative;
+        }
+        .notification-badge {
+            position: absolute;
+            top: 0px;
+            right: 0px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--danger);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0);
+            transition: var(--transition);
+            pointer-events: none;
+        }
+        .notification-badge.show {
+            opacity: 1;
+            transform: scale(1);
+            animation: badgePulse 2s ease-in-out infinite;
+        }
+        @keyframes badgePulse {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(192, 57, 43, 0);
+            }
+        }
+        .notification-panel {
+            position: absolute;
+            top: calc(var(--navbar-height) - 4px);
+            right: 8px;
+            width: 420px;
+            max-width: calc(100vw - 24px);
+            max-height: 460px;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: panelSlideIn 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .notification-panel.open {
+            display: flex;
+        }
+        @keyframes panelSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .notification-panel-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .notification-panel-header .clear-all {
+            font-size: 0.75rem;
+            color: var(--danger);
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: 50px;
+        }
+        .notification-panel-header .clear-all:hover {
+            background: var(--danger-light);
+        }
+        .notification-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .notification-list:empty::after {
+            content: '暂无通知记录';
+            display: block;
+            text-align: center;
+            padding: 36px 20px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        .notification-item {
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            background: var(--surface-alt);
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            border: 1px solid transparent;
+            font-size: 0.85rem;
+        }
+        .notification-item.unread {
+            background: #fffef8;
+            border-color: #f0e6d0;
+        }
+        .notification-item .notif-ip-highlight {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            background: #fef5e7;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.8em;
+        }
+        .main-container {
+            display: flex;
+            height: calc(100vh - var(--navbar-height));
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .sidebar {
+            width: 340px;
+            min-width: 260px;
+            flex-shrink: 0;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .sidebar-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-light);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .sidebar-header .count-badge {
+            font-size: 0.75rem;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .article-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .article-list:empty::after {
+            content: '📭 暂无文章';
+            display: block;
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        .article-list-item {
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .article-list-item:hover {
+            background: var(--surface-alt);
+            border-color: var(--border-light);
+        }
+        .article-list-item.active {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+        .article-list-item .item-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, #f5f0e8 0%, #ede4d6 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .article-list-item.active .item-icon {
+            background: linear-gradient(135deg, #5b3e1e 0%, #8b6914 100%);
+            color: #fff;
+        }
+        .article-list-item .item-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--bg);
+        }
+        .content-toolbar {
+            padding: 10px 20px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .content-toolbar .article-title-display {
+            font-weight: 700;
+            font-size: 1rem;
+            font-family: var(--font-serif);
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .content-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 36px;
+            background: var(--surface);
+            margin: 12px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light);
+        }
+        .content-body .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-muted);
+            gap: 14px;
+        }
+        .markdown-body {
+            font-family: var(--font-serif);
+            font-size: 1rem;
+            line-height: 1.85;
+            color: var(--text);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .markdown-body h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0.6em 0 0.4em;
+            padding-bottom: 0.3em;
+            border-bottom: 2px solid var(--border);
+            color: var(--primary);
+        }
+        .markdown-body h2 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin: 0.9em 0 0.4em;
+            color: #4a2c0e;
+        }
+        .markdown-body h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0.7em 0 0.3em;
+        }
+        .markdown-body blockquote {
+            border-left: 4px solid var(--accent);
+            margin: 0.8em 0;
+            padding: 0.7em 1.1em;
+            background: var(--accent-light);
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            color: #5b3e1e;
+        }
+        .markdown-body code {
+            background: #f5f0e8;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            color: #8b4513;
+        }
+        .markdown-body pre {
+            background: #1e1b16;
+            color: #e8dcc8;
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            overflow-x: auto;
+            margin: 0.8em 0;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+        }
+        .markdown-body pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+        .markdown-body table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 0.8em 0;
+        }
+        .markdown-body th,
+        .markdown-body td {
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .markdown-body th {
+            background: var(--primary-light);
+            font-weight: 700;
+        }
+        .markdown-body hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 1.2em 0;
+        }
+        .katex-display {
+            margin: 0.8em 0;
+            overflow-x: auto;
+        }
+        .katex {
+            font-size: 1.05em;
+        }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 25, 15, 0.5);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(2px);
+        }
+        .modal {
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-xl);
+            width: 100%;
+            max-width: 720px;
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
+            animation: modalSlideUp 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes modalSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+        .modal-close:hover {
+            background: #f5f0e8;
+        }
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .modal-body input[type="text"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            background: var(--surface-alt);
+            outline: none;
+        }
+        .modal-body textarea {
+            width: 100%;
+            min-height: 240px;
+            padding: 12px 14px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            font-family: var(--font-mono);
+            background: var(--surface-alt);
+            resize: vertical;
+            outline: none;
+            line-height: 1.7;
+            tab-size: 2;
+        }
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+        .confirm-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 25, 15, 0.45);
+            z-index: 400;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(2px);
+        }
+        .confirm-dialog {
+            background: #fff;
+            border-radius: var(--radius-lg);
+            padding: 26px 30px;
+            box-shadow: var(--shadow-xl);
+            max-width: 400px;
+            text-align: center;
+        }
+        .toast-container {
+            position: fixed;
+            top: calc(var(--navbar-height) + 12px);
+            right: 16px;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            pointer-events: auto;
+            padding: 12px 18px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            font-size: 0.85rem;
+            background: #fff;
+            border: 1px solid var(--border);
+            animation: toastSlideIn 0.35s ease;
+        }
+        .toast.toast-warning {
+            border-left: 4px solid #e67e22;
+            background: #fffef8;
+        }
+        @keyframes toastSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        /* 代码提示横幅 */
+        .code-hint {
+            background: #fffef8;
+            border: 1px solid #f0e6c0;
+            border-radius: var(--radius);
+            padding: 10px 16px;
+            margin: 0 12px 8px;
+            font-size: 0.78rem;
+            color: #8b6914;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .code-hint code {
+            background: #fef5e7;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+        }
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                max-height: 35vh;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .content-body {
+                margin: 6px;
+                padding: 18px 12px;
+            }
+            .navbar {
+                padding: 0 10px;
+                gap: 6px;
+                flex-wrap: wrap;
+                height: auto;
+            }
+            .search-wrapper {
+                flex: 1 1 100%;
+                order: 3;
+            }
+            .code-hint {
+                margin: 0 4px 6px;
+                font-size: 0.7rem;
+            }
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d5c8b5;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="navbar-brand"><div class="brand-icon">⚖️</div><span>法典管理</span></div>
+        <div class="search-wrapper">
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索文章标题..." autocomplete="off">
+            <span class="search-icon">🔍</span>
+            <button class="search-clear" id="searchClear">✕</button>
+        </div>
+        <div class="navbar-spacer"></div>
+        <button class="btn btn-primary" id="btnAddArticle">➕ 添加文章</button>
+        <div style="position:relative;">
+            <button class="btn-icon notification-bell" id="btnNotification">🔔<span class="notification-badge" id="notificationBadge">0</span></button>
+            <div class="notification-panel" id="notificationPanel">
+                <div class="notification-panel-header"><span>📋 删除记录</span><button class="clear-all" id="btnClearAllNotifications">清除全部</button></div>
+                <div class="notification-list" id="notificationList"></div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span style="font-weight:700;">📚 文章目录</span>
+                <span class="count-badge" id="articleCount">0 篇</span>
+            </div>
+            <div class="code-hint">
+                💡 永久添加文章：在代码中编辑 <code>BUILT_IN_ARTICLES</code> 数组
+            </div>
+            <div class="article-list" id="articleList"></div>
+        </aside>
+        <main class="content-area">
+            <div class="content-toolbar">
+                <span class="article-title-display" id="contentTitle">请选择一篇文章查看</span>
+                <button class="btn btn-outline btn-sm" id="btnEditArticle" style="display:none;">✏️ 编辑</button>
+                <button class="btn btn-danger btn-sm" id="btnDeleteArticle" style="display:none;">🗑️ 删除</button>
+            </div>
+            <div class="content-body" id="contentBody">
+                <div class="empty-state"><div style="font-size:3rem;">📜</div><h3>请从左侧选择文章查看</h3></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 添加/编辑模态框 -->
+    <div class="modal-overlay" id="modalOverlay" style="display:none;">
+        <div class="modal">
+            <div class="modal-header"><h3 id="modalTitle">📝 添加新文章</h3><button class="modal-close" id="modalClose">✕</button></div>
+            <div class="modal-body">
+                <input type="text" id="articleTitleInput" placeholder="请输入文章标题..." maxlength="200">
+                <textarea id="articleContentInput" placeholder="支持 Markdown 语法和 LaTeX 公式..."></textarea>
+                <div class="preview-pane" id="previewPane" style="display:none;min-height:200px;padding:14px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="modalCancel">取消</button>
+                <button class="btn btn-outline btn-sm" id="tabPreviewBtn" style="margin-right:auto;">👁️ 预览</button>
+                <button class="btn btn-primary" id="modalSave">💾 保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认 -->
+    <div class="confirm-overlay" id="confirmOverlay" style="display:none;">
+        <div class="confirm-dialog">
+            <div style="font-size:2.5rem;">⚠️</div>
+            <h3>确认删除</h3>
+            <p id="confirmMessage"></p>
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;">
+                <button class="btn btn-outline" id="confirmCancel">取消</button>
+                <button class="btn btn-danger" id="confirmOk">🗑️ 确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js">
+    </script>
+
+    <script>
+        (function() {
+            // =============================================
+            // 📌 文章数据直接写在这里！修改此数组即可永久添加/修改文章
+            // =============================================
+            const BUILT_IN_ARTICLES = [{
+                id: 'builtin_team_rules',
+                title: '团队社区规则',
+                content: `# 团队社区规则
+
+> Version 2.0.2
+
+> **致谢**：本准则大部分内容基于 @[zengchenyu0356](luogu://user/1701497) 与 @[zhengwenbang](luogu://user/1433239) 的原始法典，并吸纳了团队成员的多项补充建议。本次修订着重整合原有条款、优化梯度处罚、强化新人保护，力求规则清晰、执行公正、氛围友善。
+
+---
+
+## 第一章 总则
+
+### 1.1 制定目的
+为维护团队良好秩序，鼓励正向贡献，保障每位成员的合法权益，特制定本准则。
+
+### 1.2 适用范围
+本准则适用于团队所有正式成员。新成员在通过第二章所述的新手引导期后，即受全部条款约束。
+
+### 1.3 核心价值观
+
+- 尊重与包容：相互尊重，理性的交流，反对任何形式的歧视与攻击。
+- 贡献与分享：鼓励创作、分享与互助，贡献被看见，善意被回报。
+- 责任与诚信：珍惜团队资源，诚信参与，勇于承担责任。
+
+### 1.4 核心积分说明
+
+- **积分**：团队虚拟贡献积分，用于衡量活跃度与贡献度，是管理员竞选、晋升的重要参考。初始值：$30$（新人另享保护期）。
+- **RP（人品值）**：反映成员在团队内的信任度，初始值：$10$。每日自动增长，同时与积分变动挂钩。
+
+---
+
+## 第二章 新人保护与引导
+
+### 2.1 新人定义
+同时满足以下两项条件的成员视为新人：
+
+- 加入团队未满 $14$ 天；
+- 累计贡献行为（发帖、出题、参与有效讨论）少于 $5$ 次。
+
+### 2.2 新人专属权利
+
+- 在加入后 $14$ 天内，因不熟悉规则导致的首次轻微违规（如格式错误、重复提问、误操作），仅作友善提醒，不记录警告，不扣除积分或 RP。
+- 可自愿向管理员申请匹配一位"导师"志愿者，获得一对一入门指导（导师可获额外贡献奖励）。
+- 首次参与团队公开赛或发布干货帖子，额外奖励 $$10$$ 积分（仅一次）。
+
+### 2.3 新手缓冲期
+
+- 新人初始积分为 $30$，且在加入后 $30$ 天内，即使积分降至负值，也不会被移出团队（但严重恶意行为除外）。
+- 团队维护公开的《新手快速上手指南》，管理员确保其持续更新。
+
+---
+
+## 第三章 奖励机制
+
+本章列举所有常规贡献途径及其奖励标准。所有奖励均需经管理员审核确认，杜绝虚假或低质贡献。
+
+### 3.1 邀请新成员（拉人）
+
+- 成功邀请一名新成员加入团队（需该成员完成注册并加入），邀请人获得 $20$ 积分。
+- 若被邀请人在加入后 $$30$$ 天内因重度违规（见 4.3、4.6）受到处罚，邀请人将被连带扣除 $30$ 积分和 $2$ RP（如邀请人不知情且可证明已履行指导义务，可向管理员申请减免）。
+- **禁止恶意拉人**：指将同一人反复拉入又踢出以骗取奖励。一经发现，首次警告，第二次记警告并扣除 $20$ 积分，第三次扣除 $30$ 积分、取消管理员权限 $7$ 天、禁言 $7$ 天。
+
+### 3.2 创建原创题目
+
+- 题目需包含清晰的题面描述和完整的测试数据（或测试点说明），并向管理员或主管理员通报。
+- 奖励依据难度分级（难度由管理员综合评定）：
+  - 入门 ~ 普及：$10$ 积分
+  - 普及 + ~ 提高 +：$25$ 积分
+  - 省选 ~ NOI：$50$ 积分
+- 禁止虚标难度以骗取更高奖励。违规后首次退稿并提醒，第二次记警告并扣除 $10$ 积分，第三次扣除 $30$ 积分、禁言 $7$ 天、取消管理员 $7$ 天。
+- 题目内容不得含有辱骂、诬陷、色情或攻击性信息，且原创性应占主体（允许合理引用，但须注明来源）。违反此条按严重程度处罚（见 4.3）。
+
+### 3.3 创建团队公开赛
+
+- 认真编写、结构完整、难度适中的比赛（如专题练习、综合测试），经管理员审核通过后发布，奖励 $30$ 积分。
+- 若比赛收获 $\\ge 5$ 条评价且好评率 $\\ge 80\\%$，额外奖励 $10$ 积分。
+- 若被认定为随意编写（如仅有标题无实质内容），按"滥用资源"处理（见 4.1）。
+
+### 3.4 发布干货帖子
+
+- 发布知识点讲解、解题思路分析、工具使用技巧、经验总结等有益内容，奖励 $30$ 积分。
+- 若帖子被管理员加精或获得 $\\ge 10$ 个"有用"投票，额外奖励 $15$ 积分。
+- 允许借鉴他人思想，但需明确标注参考来源；完全抄袭或内容过于浅显（如"如何做 A + B"）不予奖励，并可能记提醒。
+
+### 3.5 积极帮助他人
+
+- 在回复区有效解答他人问题（被提问者或管理员认可），每次奖励 $5$ 积分。
+- 主动整理团队常见问题 FAQ 并提交管理员，经采纳奖励 $20$ 积分。
+
+### 3.6 巨大贡献
+
+- 对团队有长期、重大正面影响的行为（如重构核心工具、主导大型活动、引入优质资源等），由管理员集体评议，给予 $50 \\sim 200$ 积分及相应 RP 奖励。
+
+---
+
+## 第四章 违规行为与处罚
+
+本团队遵循"**梯度处理、允许补救**"的原则：首次违规一般予以提醒，第二次记警告，第三次执行正式处罚（扣除积分、禁言、取消管理员等）。严重恶意行为可直接采取相应处罚，但须经至少两名管理员确认。
+
+每位成员的警告记录以**自然月**为单位滚动清零（每月 $1$ 日重置）。
+
+### 4.1 滥用资源（低质量内容）
+
+- **适用行为**：随意编写比赛（无实质内容）、发布明显无价值的帖子（如"如何输出 Hello World"）、创建空白或重复题单等浪费团队资源的行为。
+- **处理流程**：
+  - 首次：删除内容，私信提醒并给予改进建议。
+  - 第二次：删除内容，记警告 1 次。
+  - 第三次：扣除 $20$ 积分，取消管理员权限 $3$ 天，禁言 $3$ 天。
+
+> 新人保护期内首次类似行为仅作指导性退稿，不记录警告。
+
+### 4.2 不文明交流（辱骂、人身攻击、恶意引战）
+
+- **适用行为**：在公开频道或私信中对团队成员使用侮辱性语言、歧视性言论、持续骚扰或恶意挑衅。
+- **处理流程**：
+  - 首次：删除违规内容，私信警告。
+  - 第二次：删除内容，记警告 1 次，扣除 $10$ 积分。
+  - 第三次：扣除 $30$ 积分，取消管理员权限 $10$ 天，禁言 $5$ 天。
+- 情节特别严重（如威胁、恶意曝光隐私等），管理员可直接处罚 $50$ 积分并禁言 $7$ 天，同时报送团队最高负责人。
+
+### 4.3 原创题目内容违规
+
+- **适用行为**：题目中夹带辱骂、诬陷、色情、政治敏感或大量复制他人内容且未注明。
+- **处理分级**：
+  - **轻度**（如偶现不友好措辞）：禁言 $3$ 天，取消管理员 $3$ 天，扣除 $20$ 积分。
+  - **中度**（如多处违规或针对性攻击）：禁言 $7$ 天，取消管理员 $14$ 天，扣除 $50$ 积分。
+  - **重度**（如恶意诽谤、传播违法信息）：禁言 $30$ 天，取消管理员资格，积分重置为 $10$，并列入观察名单。可通过提交书面检讨申请提前解禁（需管理员集体同意），或凭重大贡献抵消部分处罚。
+
+### 4.4 越权操作
+
+- **适用行为**：未经管理员同意，擅自更改团队介绍、管理员名单，或私自增减他人积分或 RP。
+- **处理流程**：
+  - 首次：恢复原状，私信严重警告，扣除 $30$ 积分。
+  - 第二次：扣除 $50$ 积分，取消管理员 $7$ 天，禁言 $3$ 天。
+  - 第三次：扣除 $100$ 积分，取消管理员资格，禁言 $10$ 天，并考虑进一步处理。
+- 若为新人首次因不了解权限范围而误操作，仅作书面警告并指导，不扣积分。
+
+### 4.5 恶意拉人（已在 3.1 中规定，此处重申处罚梯度）
+
+按 3.1 中的梯度执行，不再重复。
+
+### 4.6 严重破坏团队秩序
+
+- **适用行为**：故意散布虚假信息、恶意破坏团队数据、公开泄露团队内部敏感信息、利用漏洞非法获取积分等。
+- **处理**：一次性扣除 $100$ 积分，取消管理员资格，禁言 $14$ 天，并记录为严重违规。情节极其恶劣者，经管理员集体表决可移出团队。
+
+---
+
+## 第五章 禁闭与解封机制
+
+**5.1 禁闭含义**\
+禁闭期间，成员无法发布任何新内容、创建活动或使用管理员功能，但仍可浏览已有内容、接收消息和私信管理员。
+
+**5.2 解封途径**
+
+- **书面检讨**：被禁闭成员可向管理员提交书面检讨，阐明错误认识与改进计划。管理员在 **24 小时** 内评议，若态度诚恳且情节较轻，可提前解除禁闭（已扣除的积分不予返还）。
+- **重大贡献抵免**：禁闭期间若做出被管理员认可的突出贡献（如修复紧急故障、协助关键任务），可抵消部分或全部禁闭时长。
+
+**5.3 积分为负的处理**
+
+- 当积分降至负数，成员将暂停发帖和活动权限，但仍可参与讨论（回复）和私信。
+- 成员需通过贡献（如帮助他人、整理文档等）将积分恢复至 $\\ge0$，权限即自动恢复。
+- 若积分为负状态持续超过 $3$ 天，且成员未主动联系管理员说明情况，管理员将发出最后提醒；超过 $7$ 天仍为负，则移出团队。
+- **新人保护期**内，积分可降至 $-20$，且上述 $7$ 天期限延长至 $30$ 天。
+
+---
+
+## 第六章 RP（人品）值系统
+
+**6.1 RP 的获得**
+
+- 每日自动增加 $2$ RP（无论是否活跃）。
+- 每次因贡献获得积分奖励时，同步增加 $\\lfloor\\frac{\\text{积分}}{2}\\rfloor$ 的 RP。
+- 巨大贡献经评议可额外获得 RP。
+
+**6.2 RP 的扣除**
+
+- 每次因违规被扣除积分时，同步扣除 $\\lfloor\\frac{\\text{积分}}{5}\\rfloor$ 的 RP。
+- 仅提醒或警告（未扣积分）不扣除 RP。
+
+**6.3 RP 低于 $0$ 的处理**
+
+- RP 低于 $0$ 的成员将被列入"待关注名单"，此时无法发布新帖、创建比赛或使用管理权限，但可以回复已有帖子及私信管理员。
+- 当 RP 通过每日增长或额外奖励恢复至 $\\ge0$ 时，权限自动恢复。
+- 新人首次出现 RP 为负，管理员将主动联系并提供改进建议，不立即限制权限。
+
+---
+
+## 第七章 管理员与团队治理
+
+**7.1 管理员职责**
+
+- 公正执行本准则，定期审查奖励和处罚记录，确保一致性。
+- 每周至少查看一次《新手提问区》，保证新人问题得到及时回应。
+- 不得利用权限为自己牟取额外积分（自身奖励需由其他管理员评议）。
+
+**7.2 管理员选拔与晋升**
+
+- 积分和 RP 均为竞选重要参考，同时需考察实际贡献、协作态度和责任心。
+- 晋升管理员需获得现有管理员 $\\frac{2}{3}$ 以上同意，且本人无严重违规记录。
+
+**7.3 规则修订与反馈**
+
+- 任何成员可在规则下方回复区提出修订建议。管理员每 **两个月** 组织一次公开讨论，收集意见并投票决定是否修改。
+- 若发现条款有歧义或遗漏，管理员应在 $3$ 个工作日内发布解释说明，并在下一版本中完善。
+
+---
+
+## 第八章 附则
+
+- 本准则自发布之日起生效，此前版本同时废止。
+- 所有处罚与奖励记录均以团队内部日志为准，成员可随时向管理员查询自己的积分、RP 及警告次数。
+- 本准则解释权归管理员团队，但解释须符合"善意、合理、前后一致"的原则，不得随意扩大处罚范围。
+- 对于本准则未明确规定的特殊情况，管理员团队可参照最相似条款的精神集体裁定，并予以公示。
+
+---
+
+> 贡献成员：@zhengwenbang,@zengchenyu0356,@_Fjc_,@pbcoding,@huajiarun88及其小号,@Sheep_God。`
+            }, {
+                id: 'builtin_math_demo',
+                title: '数学公式示例',
+                content: `# 数学公式支持
+
+## 爱因斯坦质能方程
+
+$$ E = mc^2 $$
+
+## 行内公式
+
+勾股定理：$a^2 + b^2 = c^2$
+
+## 积分
+
+$$ \\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi} $$
+
+## 矩阵
+
+$$ \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} $$
+
+## 分数与取整
+
+$$ \\lfloor \\frac{\\text{积分}}{2} \\rfloor $$
+
+$$
+\\frac{2}{3}
+$$
+`
+            }];
+
+            // ============ 运行状态（内存中，不持久化文章） ============
+            const STORAGE_KEY_NOTIFICATIONS = 'codex_notifications_v5';
+            let articles = []; // 从 BUILT_IN_ARTICLES 深拷贝而来
+            let notifications = [];
+            let selectedArticleId = null;
+            let editingArticleId = null;
+            let searchQuery = '';
+            let isNotificationPanelOpen = false;
+            let isPreviewing = false;
+
+            // 深拷贝内置文章
+            function loadArticles() {
+                articles = BUILT_IN_ARTICLES.map(a => ({ ...a, content: a.content }));
+            }
+
+            // ============ 通知（仅通知使用 localStorage） ============
+            function loadNotifications() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
+                    notifications = raw ? JSON.parse(raw) : [];
+                } catch (e) { notifications = []; }
+            }
+
+            function saveNotifications() {
+                try { localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(notifications)); } catch (e) {}
+            }
+
+            // ============ IP 获取（多源+WebRTC备用） ============
+            const IP_APIS = [
+                { url: 'https://api64.ipify.org?format=json', parser: d => d.ip, name: 'ipify' },
+                { url: 'https://api.ip.sb/geoip', parser: d => d.ip, name: 'ip.sb' },
+                { url: 'https://httpbin.org/ip', parser: d => d.origin, name: 'httpbin' },
+                { url: 'https://ifconfig.me/ip', parser: t => t.trim(), name: 'ifconfig', raw: true },
+                { url: 'https://icanhazip.com', parser: t => t.trim(), name: 'icanhazip', raw: true },
+            ];
+
+            async function fetchUserIP() {
+                for (const api of IP_APIS) {
+                    try {
+                        const ctrl = new AbortController();
+                        const t = setTimeout(() => ctrl.abort(), 3000);
+                        const res = await fetch(api.url, { signal: ctrl.signal });
+                        clearTimeout(t);
+                        if (!res.ok) continue;
+                        const text = await res.text();
+                        let ip = api.raw ? api.parser(text) : api.parser(JSON.parse(text));
+                        if (ip && /^[\d.:]+$/.test(ip.trim())) {
+                            return { ip: ip.trim(), source: api.name };
+                        }
+                    } catch (e) {}
+                }
+                try {
+                    const localIP = await getLocalIPviaWebRTC();
+                    if (localIP) return { ip: localIP, source: 'WebRTC(本地)' };
+                } catch (e) {}
+                return { ip: '未知', source: '未知' };
+            }
+
+            function getLocalIPviaWebRTC() {
+                return new Promise((resolve) => {
+                    const pc = new RTCPeerConnection({ iceServers: [] });
+                    pc.createDataChannel('');
+                    pc.createOffer().then(o => pc.setLocalDescription(o));
+                    pc.onicecandidate = (ice) => {
+                        if (!ice || !ice.candidate) return;
+                        const m = ice.candidate.candidate.match(/([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/);
+                        if (m) { resolve(m[1]);
+                            pc.close(); }
+                    };
+                    setTimeout(() => { resolve(null);
+                        pc.close(); }, 2000);
+                });
+            }
+
+            // ============ DOM 引用 ============
+            const $ = id => document.getElementById(id);
+            const $searchInput = $('searchInput');
+            const $searchClear = $('searchClear');
+            const $btnAddArticle = $('btnAddArticle');
+            const $btnNotification = $('btnNotification');
+            const $notificationBadge = $('notificationBadge');
+            const $notificationPanel = $('notificationPanel');
+            const $notificationList = $('notificationList');
+            const $btnClearAllNotifications = $('btnClearAllNotifications');
+            const $articleList = $('articleList');
+            const $articleCount = $('articleCount');
+            const $contentTitle = $('contentTitle');
+            const $contentBody = $('contentBody');
+            const $btnEditArticle = $('btnEditArticle');
+            const $btnDeleteArticle = $('btnDeleteArticle');
+            const $modalOverlay = $('modalOverlay');
+            const $modalTitle = $('modalTitle');
+            const $articleTitleInput = $('articleTitleInput');
+            const $articleContentInput = $('articleContentInput');
+            const $previewPane = $('previewPane');
+            const $tabPreviewBtn = $('tabPreviewBtn');
+            const $modalClose = $('modalClose');
+            const $modalCancel = $('modalCancel');
+            const $modalSave = $('modalSave');
+            const $confirmOverlay = $('confirmOverlay');
+            const $confirmMessage = $('confirmMessage');
+            const $confirmCancel = $('confirmCancel');
+            const $confirmOk = $('confirmOk');
+            const $toastContainer = $('toastContainer');
+
+            // ============ 通知渲染 ============
+            function addNotification(articleTitle, ipInfo) {
+                const notif = {
+                    id: 'n_' + Date.now(),
+                    articleTitle,
+                    ip: ipInfo.ip,
+                    source: ipInfo.source,
+                    timestamp: new Date().toISOString(),
+                    read: false
+                };
+                notifications.unshift(notif);
+                if (notifications.length > 100) notifications = notifications.slice(0, 100);
+                saveNotifications();
+                renderNotifications();
+                updateBadge();
+                showToast('🗑️ 文章 <strong>' + escapeHTML(articleTitle) + '</strong> 已被删除<br>IP：<span style="font-family:monospace;background:#fef5e7;padding:2px 7px;border-radius:4px;">' +
+                    escapeHTML(ipInfo.ip) + '</span> (来自 ' + escapeHTML(ipInfo.source) + ')', 'warning');
+            }
+
+            function updateBadge() {
+                const count = notifications.filter(n => !n.read).length;
+                $notificationBadge.textContent = count > 99 ? '99+' : count;
+                $notificationBadge.classList.toggle('show', count > 0);
+            }
+
+            function renderNotifications() {
+                $notificationList.innerHTML = notifications.map(n => `
+            <div class="notification-item${n.read?'':' unread'}">
+              <span>🗑️</span>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:600;">文章《${escapeHTML(n.articleTitle)}》被删除</div>
+                <span class="notif-ip-highlight">IP: ${escapeHTML(n.ip)}</span>
+                <span style="font-size:0.7rem;color:var(--text-muted);display:block;">${formatTime(n.timestamp)} · ${escapeHTML(n.source)}</span>
+              </div>
+            </div>`).join('');
+            }
+
+            function formatTime(iso) {
+                const d = new Date(iso);
+                const now = new Date();
+                const diff = now - d;
+                if (diff < 6e4) return '刚刚';
+                if (diff < 36e5) return Math.floor(diff / 6e4) + ' 分钟前';
+                if (diff < 864e5) return Math.floor(diff / 36e5) + ' 小时前';
+                return d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit',
+                    minute: '2-digit' });
+            }
+
+            function escapeHTML(s) {
+                const div = document.createElement('div');
+                div.textContent = s;
+                return div.innerHTML;
+            }
+
+            function showToast(msg, type = 'info') {
+                const toast = document.createElement('div');
+                toast.className = 'toast toast-' + type;
+                toast.innerHTML = msg;
+                $toastContainer.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '0';
+                    toast.style.transition = '0.3s';
+                    setTimeout(() => toast.remove(), 300); }, 4000);
+            }
+
+            // ============ 文章列表 ============
+            function getFilteredArticles() {
+                if (!searchQuery.trim()) return articles;
+                const q = searchQuery.trim().toLowerCase();
+                return articles.filter(a => a.title.toLowerCase().includes(q) || a.content.toLowerCase().includes(
+                q));
+            }
+
+            function renderArticleList() {
+                const filtered = getFilteredArticles();
+                $articleList.innerHTML = filtered.map(a => `
+            <div class="article-list-item${selectedArticleId===a.id?' active':''}" data-id="${a.id}">
+              <div class="item-icon">📜</div>
+              <div class="item-title">${escapeHTML(a.title)}</div>
+            </div>`).join('');
+                $articleCount.textContent = filtered.length + ' 篇';
+                $articleList.querySelectorAll('.article-list-item').forEach(el => {
+                    el.addEventListener('click', () => selectArticle(el.dataset.id));
+                });
+            }
+
+            function selectArticle(id) {
+                selectedArticleId = id;
+                const article = articles.find(a => a.id === id);
+                if (!article) { clearContent(); return; }
+                $contentTitle.textContent = article.title;
+                $btnEditArticle.style.display = 'inline-flex';
+                $btnDeleteArticle.style.display = 'inline-flex';
+                renderArticleContent(article);
+                renderArticleList();
+            }
+
+            function clearContent() {
+                selectedArticleId = null;
+                $contentTitle.textContent = '请选择一篇文章查看';
+                $contentBody.innerHTML =
+                    '<div class="empty-state"><div style="font-size:3rem;">📜</div><h3>请从左侧选择文章查看</h3></div>';
+                $btnEditArticle.style.display = 'none';
+                $btnDeleteArticle.style.display = 'none';
+            }
+
+            function renderArticleContent(article) {
+                let html;
+                try {
+                    marked.setOptions({ gfm: true, breaks: true });
+                    html = marked.parse(article.content);
+                } catch (e) {
+                    html = '<pre>' + escapeHTML(article.content) + '</pre>';
+                }
+                $contentBody.innerHTML = '<div class="markdown-body">' + html + '</div>';
+                if (typeof renderMathInElement !== 'undefined') {
+                    try {
+                        renderMathInElement($contentBody, {
+                            delimiters: [
+                                { left: '$$', right: '$$', display: true },
+                                { left: '$', right: '$', display: false }
+                            ],
+                            throwOnError: false,
+                            trust: true
+                        });
+                    } catch (e) {}
+                }
+            }
+
+            // ============ 模态框 ============
+            function openAddModal() {
+                editingArticleId = null;
+                $modalTitle.textContent = '📝 添加新文章（刷新后消失）';
+                $articleTitleInput.value = '';
+                $articleContentInput.value = '';
+                $previewPane.style.display = 'none';
+                $articleContentInput.style.display = 'block';
+                isPreviewing = false;
+                $tabPreviewBtn.textContent = '👁️ 预览';
+                $modalOverlay.style.display = 'flex';
+                $articleTitleInput.focus();
+            }
+
+            function openEditModal(id) {
+                const article = articles.find(a => a.id === id);
+                if (!article) return;
+                editingArticleId = id;
+                $modalTitle.textContent = '✏️ 编辑文章';
+                $articleTitleInput.value = article.title;
+                $articleContentInput.value = article.content;
+                $previewPane.style.display = 'none';
+                $articleContentInput.style.display = 'block';
+                isPreviewing = false;
+                $tabPreviewBtn.textContent = '👁️ 预览';
+                $modalOverlay.style.display = 'flex';
+            }
+
+            function closeModal() {
+                $modalOverlay.style.display = 'none';
+                editingArticleId = null;
+            }
+
+            function togglePreview() {
+                isPreviewing = !isPreviewing;
+                if (isPreviewing) {
+                    $articleContentInput.style.display = 'none';
+                    $previewPane.style.display = 'block';
+                    $tabPreviewBtn.textContent = '✍️ 编辑';
+                    let html;
+                    try { html = marked.parse($articleContentInput.value); } catch (e) { html = '<pre>' + escapeHTML(
+                            $articleContentInput.value) + '</pre>'; }
+                    $previewPane.innerHTML = '<div class="markdown-body">' + html + '</div>';
+                    if (typeof renderMathInElement !== 'undefined') {
+                        try {
+                            renderMathInElement($previewPane, {
+                                delimiters: [
+                                    { left: '$$', right: '$$', display: true },
+                                    { left: '$', right: '$', display: false }
+                                ],
+                                throwOnError: false,
+                                trust: true
+                            });
+                        } catch (e) {}
+                    }
+                } else {
+                    $articleContentInput.style.display = 'block';
+                    $previewPane.style.display = 'none';
+                    $tabPreviewBtn.textContent = '👁️ 预览';
+                    $articleContentInput.focus();
+                }
+            }
+
+            function saveArticle() {
+                const title = $articleTitleInput.value.trim();
+                const content = $articleContentInput.value.trim();
+                if (!title) { showToast('⚠️ 请输入标题', 'warning'); return; }
+                if (!content) { showToast('⚠️ 请输入内容', 'warning'); return; }
+                if (editingArticleId) {
+                    const article = articles.find(a => a.id === editingArticleId);
+                    if (article) { article.title = title;
+                        article.content = content; }
+                } else {
+                    articles.unshift({ id: 'mem_' + Date.now(), title, content });
+                }
+                closeModal();
+                renderArticleList();
+                if (editingArticleId) selectArticle(editingArticleId);
+                else if (articles.length > 0) selectArticle(articles[0].id);
+                showToast('✅ 文章已保存（内存中，刷新页面后丢失）');
+            }
+
+            // ============ 删除 ============
+            function confirmDelete() {
+                if (!selectedArticleId) return;
+                const article = articles.find(a => a.id === selectedArticleId);
+                if (!article) return;
+                if (article.id.startsWith('builtin_')) {
+                    showToast('⚠️ 内置文章不可删除，但可以编辑', 'warning');
+                    return;
+                }
+                $confirmMessage.innerHTML = '确定要删除文章 <strong>《' + escapeHTML(article.title) +
+                    '》</strong> 吗？<br><small style="color:#999;">此操作将记录您的IP地址。</small>';
+                $confirmOverlay.style.display = 'flex';
+            }
+
+            async function executeDelete() {
+                if (!selectedArticleId) return;
+                const article = articles.find(a => a.id === selectedArticleId);
+                if (!article || article.id.startsWith('builtin_')) return;
+                const title = article.title;
+                articles = articles.filter(a => a.id !== selectedArticleId);
+                selectedArticleId = null;
+                clearContent();
+                renderArticleList();
+                $confirmOverlay.style.display = 'none';
+                const ipInfo = await fetchUserIP();
+                addNotification(title, ipInfo);
+            }
+
+            // ============ 搜索 ============
+            function updateSearch() {
+                searchQuery = $searchInput.value;
+                $searchClear.classList.toggle('visible', !!searchQuery.trim());
+                renderArticleList();
+            }
+
+            // ============ 事件绑定 ============
+            $searchInput.addEventListener('input', updateSearch);
+            $searchClear.addEventListener('click', () => { $searchInput.value = '';
+                updateSearch();
+                $searchInput.focus(); });
+            $btnAddArticle.addEventListener('click', openAddModal);
+            $btnEditArticle.addEventListener('click', () => { if (selectedArticleId) openEditModal(selectedArticleId); });
+            $btnDeleteArticle.addEventListener('click', confirmDelete);
+            $btnNotification.addEventListener('click', (e) => {
+                e.stopPropagation();
+                isNotificationPanelOpen = !isNotificationPanelOpen;
+                $notificationPanel.classList.toggle('open', isNotificationPanelOpen);
+                if (isNotificationPanelOpen) {
+                    notifications.forEach(n => n.read = true);
+                    saveNotifications();
+                    updateBadge();
+                    renderNotifications();
+                }
+            });
+            $btnClearAllNotifications.addEventListener('click', () => {
+                notifications = [];
+                saveNotifications();
+                renderNotifications();
+                updateBadge();
+            });
+            $modalClose.addEventListener('click', closeModal);
+            $modalCancel.addEventListener('click', closeModal);
+            $modalOverlay.addEventListener('click', (e) => { if (e.target === $modalOverlay) closeModal(); });
+            $modalSave.addEventListener('click', saveArticle);
+            $tabPreviewBtn.addEventListener('click', togglePreview);
+            $confirmCancel.addEventListener('click', () => { $confirmOverlay.style.display = 'none'; });
+            $confirmOk.addEventListener('click', executeDelete);
+            $confirmOverlay.addEventListener('click', (e) => { if (e.target === $confirmOverlay) $confirmOverlay.style
+                    .display = 'none'; });
+            document.addEventListener('click', (e) => {
+                if (isNotificationPanelOpen && !$notificationPanel.contains(e.target) && !$btnNotification.contains(
+                        e.target)) {
+                    isNotificationPanelOpen = false;
+                    $notificationPanel.classList.remove('open');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 's' && $modalOverlay.style.display === 'flex') {
+                    e.preventDefault();
+                    saveArticle();
+                }
+                if (e.key === 'Escape') {
+                    if ($confirmOverlay.style.display === 'flex') $confirmOverlay.style.display = 'none';
+                    else if ($modalOverlay.style.display === 'flex') closeModal();
+                    else if (isNotificationPanelOpen) {
+                        isNotificationPanelOpen = false;
+                        $notificationPanel.classList.remove('open');
+                    }
+                }
+            });
+
+            // ============ 初始化 ============
+            function init() {
+                loadArticles();
+                loadNotifications();
+                renderArticleList();
+                updateBadge();
+                renderNotifications();
+                if (articles.length > 0) {
+                    const defaultArt = articles.find(a => a.id === 'builtin_team_rules') || articles[0];
+                    selectArticle(defaultArt.id);
+                } else {
+                    clearContent();
+                }
+                updateSearch();
+                console.log('📜 法典管理工具已就绪');
+                console.log('  内置文章数：' + BUILT_IN_ARTICLES.length + ' 篇');
+                console.log('  💡 永久添加文章：编辑代码中的 BUILT_IN_ARTICLES 数组');
+                console.log('  💡 临时添加文章：点击"➕ 添加文章"按钮（刷新后消失）');
+            }
+            init();
+        })();
+    </script>
+</body>
+</html>
